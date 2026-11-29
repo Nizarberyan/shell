@@ -7,6 +7,9 @@ import Caelestia.State
 Scope {
     id: root
 
+    // Keep awake is on by default at startup
+    Component.onCompleted: RuntimeState.inhibitIdle = true
+
     Connections {
         function onInhibitIdleChanged(): void {
             if (RuntimeState.inhibitIdle)
