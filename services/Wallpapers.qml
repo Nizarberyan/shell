@@ -21,6 +21,10 @@ Searcher {
     property string actualCurrent
     property bool previewColourLock
     property bool pendingPreviewClear
+    // True once a wallpaper is chosen while previewing, so stopPreview() leaves the
+    // Feishin theme alone and lets caelestia's postHook write the final one.
+    property bool selectedDuringPreview
+    readonly property string feishinThemeScript: `${Quickshell.env("HOME")}/.config/caelestia/scripts/feishin-theme`
 
     function getCategoryFor(w: FileSystemEntry): string {
         let category = w.parentDir.slice(Paths.wallsdir.length + 1);
@@ -34,6 +38,8 @@ Searcher {
     }
 
     function setWallpaper(path: string): void {
+        if (showPreview)
+            selectedDuringPreview = true;
         actualCurrent = path;
         Quickshell.execDetached(["caelestia", "wallpaper", "-f", path, ...smartArg]);
     }
@@ -41,6 +47,7 @@ Searcher {
     function preview(path: string): void {
         previewPath = path;
         showPreview = true;
+        selectedDuringPreview = false;
 
         if (Colours.scheme === "dynamic")
             getPreviewColoursProc.running = true;
@@ -48,6 +55,8 @@ Searcher {
 
     function stopPreview(): void {
         showPreview = false;
+        if (!selectedDuringPreview)
+            Quickshell.execDetached([feishinThemeScript, "apply"]);
         if (previewColourLock)
             pendingPreviewClear = true;
         else
@@ -119,6 +128,8 @@ Searcher {
             onStreamFinished: {
                 Colours.load(text, true);
                 Colours.showPreview = true;
+                if (root.showPreview && !root.selectedDuringPreview)
+                    Quickshell.execDetached([root.feishinThemeScript, "preview", text]);
             }
         }
     }
